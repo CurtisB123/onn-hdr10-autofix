@@ -1,0 +1,6 @@
+*.dex
+*.class
+*.zip
+*.jar
+classes/
+dex/
