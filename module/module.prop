@@ -1,0 +1,6 @@
+id=onn_hdr10_autofix
+name=Onn HDR10 AutoFix
+version=1.0.0-beta.2
+versionCode=10002
+author=CurtisB123
+description=Recover failed HDR10 transitions on rooted Onn 4K Pro 2026 firmware 15640252.
