@@ -1,7 +1,7 @@
 name: Build and release
 on:
   push:
-    branches: [beta-4, main]
+    branches: [beta-4, beta-5, main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -22,7 +22,21 @@ jobs:
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
       - name: Build and validate
-        run: bash scripts/build.sh
+        env:
+          KEYSTORE_BASE64: ${{ secrets.APK_KEYSTORE_BASE64 }}
+          APK_KEY_ALIAS: ${{ secrets.APK_KEY_ALIAS }}
+          APK_KEY_PASSWORD: ${{ secrets.APK_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            export APK_KEYSTORE="$RUNNER_TEMP/companion.jks"
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$APK_KEYSTORE"
+            chmod 600 "$APK_KEYSTORE"
+            trap 'rm -f "$APK_KEYSTORE"' EXIT
+          elif [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ vars.COMPANION_RELEASE_SIGNING_READY }}" = "true" ]; then
+            echo "Release signing secret missing"; exit 1
+          fi
+          bash scripts/build.sh
       - uses: actions/upload-artifact@v4
         with:
           name: beta-build
@@ -30,7 +44,7 @@ jobs:
             out/onn-hdr10-autofix-*.zip
             out/onn-hdr10-logs-*.apk
   release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.COMPANION_RELEASE_SIGNING_READY == 'true'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -52,7 +66,7 @@ jobs:
           if [ "$CODE" -le "$OLD" ]; then exit 0; fi
           TAG="v$VERSION"
           ZIP="onn-hdr10-autofix-$TAG.zip"
-          gh release create "$TAG" "release/$ZIP" --target "$GITHUB_SHA" --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
+          gh release create "$TAG" "release/$ZIP" "release/onn-hdr10-logs-$TAG.apk" --target "$GITHUB_SHA" --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
           URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
           curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
           cmp /tmp/release.zip "release/$ZIP"
@@ -63,4 +77,4 @@ jobs:
           git add update.json
           git commit -m "Publish Magisk update $TAG"
           git push origin HEAD:main
-          # APK remains a test artifact until stable signing is configured.
+          # The bundled APK and standalone release APK share the same signing key.
