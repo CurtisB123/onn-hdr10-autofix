@@ -1,10 +1,10 @@
-# onn 4K Pro - HDR10 AutoFix
+# onn 4K Pro v2 - HDR10 AutoFix
 
 Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware **15640252**.
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-beta.6 (companion startup hotfix)
+## Status: v1.0.0-beta.7 (first-launch authorization and TV navigation)
 
 Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 
@@ -39,7 +39,7 @@ Starting with beta.3, Magisk can check the repository's update.json manifest and
 
 ## Beta.4 diagnostics and configuration
 
-Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The bundled companion APK displays the latest 150 lines, current HDMI output and source format, with refresh, optional five-second live refresh, recovery count and share controls. It requests root permission through Magisk; its code only runs a fixed read-only command. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
+Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The bundled companion APK displays the latest 150 lines, current HDMI output and source format, with refresh, optional five-second live refresh, recovery count and share controls. On launch it requests root permission through Magisk and displays the verified root status. A Grant root access button allows retries; if a denial was remembered, change the app policy in Magisk > Superuser. Controls have large focus indicators and D-pad navigation. Use Down to focus and scroll logs, Up at the top to return to the controls, and Back to exit. Its root commands are fixed and read-only. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
 
 Optional root-owned /data/adb/onn_hdr10_autofix/config.conf: INTERVAL=2 (1–5 seconds), CONFIRM=2 (2–4 consecutive samples). Reboot to apply. Defaults are unchanged; shorter intervals are experimental.
 
