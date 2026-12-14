@@ -1,0 +1,66 @@
+name: Build and release
+on:
+  push:
+    branches: [beta-4, main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Android SDK
+        run: |
+          SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-34' 'build-tools;34.0.0'
+      - name: Build and validate
+        run: bash scripts/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: beta-build
+          path: |
+            out/onn-hdr10-autofix-*.zip
+            out/onn-hdr10-logs-*.apk
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: beta-build
+          path: release
+      - name: Create prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          VERSION=$(sed -n 's/^version=//p' module/module.prop)
+          CODE=$(sed -n 's/^versionCode=//p' module/module.prop)
+          OLD=$(jq -r .versionCode update.json)
+          if [ "$CODE" -le "$OLD" ]; then exit 0; fi
+          TAG="v$VERSION"
+          ZIP="onn-hdr10-autofix-$TAG.zip"
+          gh release create "$TAG" "release/$ZIP" --target "$GITHUB_SHA" --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
+          curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
+          cmp /tmp/release.zip "release/$ZIP"
+          jq --arg v "$VERSION" --argjson c "$CODE" --arg u "$URL" '.version=$v | .versionCode=$c | .zipUrl=$u' update.json > /tmp/update.json
+          cp /tmp/update.json update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "Publish Magisk update $TAG"
+          git push origin HEAD:main
+          # APK remains a test artifact until stable signing is configured.

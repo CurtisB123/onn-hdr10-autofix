@@ -4,7 +4,7 @@ Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware *
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-beta.3 (source prepared)
+## Status: v1.0.0-beta.4 (development; beta.3 remains published)
 
 Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 
@@ -36,6 +36,14 @@ Install the generated ZIP through Magisk Modules > Install from storage, then re
 ## Updates
 
 Starting with beta.3, Magisk can check the repository's update.json manifest and offer newer module ZIPs for manual installation. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. The beta.3 release asset must be uploaded separately; source publication alone does not create an installable release.
+
+## Beta.4 diagnostics and configuration
+
+Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The optional standalone Logs APK displays the latest 150 lines, current HDMI output and source format, with refresh and share controls. It requests root permission through Magisk; its code only runs a fixed read-only command. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
+
+Optional root-owned /data/adb/onn_hdr10_autofix/config.conf: INTERVAL=2 (1–5 seconds), CONFIRM=2 (2–4 consecutive samples). Reboot to apply. Defaults are unchanged; shorter intervals are experimental.
+
+CI builds the module and optional APK separately. Local Linux build: install Android SDK platform 34 and build-tools 34.0.0, JDK 17 or 21, then run bash scripts/build.sh. Without a private signing key the APK is signed with a temporary test key; uninstall that APK before installing a differently signed build. The module itself does not require the APK. Do not advance update.json until a release asset is uploaded and the build is verified.
 
 ## Diagnostics
 
