@@ -21,6 +21,7 @@ if [ -f "$DATA/config.conf" ]; then
         esac
     done < "$DATA/config.conf"
 fi
+sh "$MODDIR/install-companion.sh" 9>&- &
 FAILURES=0
 ATTEMPTS=0
 HEALTHY_SINCE=0
