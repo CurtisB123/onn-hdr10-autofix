@@ -1,10 +1,10 @@
-# Onn HDR10 AutoFix
+# Onn 4K Pro - HDR10 AutoFix
 
 Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware **15640252**.
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-beta.4 (development; beta.3 remains published)
+## Status: v1.0.0-beta.5 (development; beta.4 remains published)
 
 Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 
@@ -24,7 +24,7 @@ Compile the included Java source using the JDK and D8 (tested toolchain: Java 21
 New-Item -ItemType Directory -Force classes,dex | Out-Null
 javac --release 8 -d classes src/HdrControl.java
 java -cp r8.jar com.android.tools.r8.D8 --min-api 34 --output dex classes/HdrControl.class
-powershell -ExecutionPolicy Bypass -File .\build.ps1 -Dex .\dex\classes.dex
+powershell -ExecutionPolicy Bypass -File .\build.ps1 -Dex .\dex\classes.dex -Apk .\companion.apk
 ```
 
 Alternatively supply the previously compiled, device-tested HdrControl DEX with -Dex. The included Java source reproduces the utility used during device testing; a fresh repository build has not been independently device-tested.
@@ -35,15 +35,15 @@ Install the generated ZIP through Magisk Modules > Install from storage, then re
 
 ## Updates
 
-Starting with beta.3, Magisk can check the repository's update.json manifest and offer newer module ZIPs for manual installation. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. The beta.3 release asset must be uploaded separately; source publication alone does not create an installable release.
+Starting with beta.3, Magisk can check the repository's update.json manifest and offer newer module ZIPs for manual installation. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. The beta.5 public release requires a permanent signing key and a successful build.
 
 ## Beta.4 diagnostics and configuration
 
-Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The optional standalone Logs APK displays the latest 150 lines, current HDMI output and source format, with refresh and share controls. It requests root permission through Magisk; its code only runs a fixed read-only command. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
+Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The bundled companion APK displays the latest 150 lines, current HDMI output and source format, with refresh, optional five-second live refresh, recovery count and share controls. It requests root permission through Magisk; its code only runs a fixed read-only command. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
 
 Optional root-owned /data/adb/onn_hdr10_autofix/config.conf: INTERVAL=2 (1–5 seconds), CONFIRM=2 (2–4 consecutive samples). Reboot to apply. Defaults are unchanged; shorter intervals are experimental.
 
-CI builds the module and optional APK separately. Local Linux build: install Android SDK platform 34 and build-tools 34.0.0, JDK 17 or 21, then run bash scripts/build.sh. Without a private signing key the APK is signed with a temporary test key; uninstall that APK before installing a differently signed build. The module itself does not require the APK. Do not advance update.json until a release asset is uploaded and the build is verified.
+CI bundles the companion APK inside the module ZIP and also produces a standalone APK. After boot the module attempts to install or upgrade the companion for user 0, independently of HDR recovery. It does not remove an existing app on signing conflict or grant root automatically. For beta.4 test-signed APKs, manually uninstall the old app once and reboot; approve the new app's Magisk root prompt. Disabling or removing the module does not uninstall the companion; remove it through Android settings if desired. Local Linux builds require Android SDK platform 34 and build-tools 34.0.0, JDK 17 or 21, and bash scripts/build.sh. Public releases require a persistent private signing key stored in GitHub Actions secrets APK_KEYSTORE_BASE64, APK_KEY_ALIAS and APK_KEY_PASSWORD, and repository variable COMPANION_RELEASE_SIGNING_READY=true. Never commit the private key. Unsigned-development builds use temporary test keys and cannot be published by the release job. Review and test the bundled install before promoting.
 
 ## Diagnostics
 
