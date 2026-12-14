@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.0-beta.7
+
+- Rename module to onn 4K Pro v2 - HDR10 AutoFix without changing module ID.
+- Request Magisk root access on launch; show authorization status and retry control.
+- Distinguish missing root from unavailable module logs.
+- Add bounded diagnostics request timeout and output handling.
+- Improve TV D-pad navigation, focus indicators, text size and log scrolling.
+- Preserve existing signing, bundled APK installation and HDR recovery logic.
+- Device validation pending.
+
 ## 1.0.0-beta.6
 
 - Refine onn branding and reduce launcher wordmark size by 20%.

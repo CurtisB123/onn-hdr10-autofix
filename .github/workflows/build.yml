@@ -1,7 +1,7 @@
 name: Build and release
 on:
   push:
-    branches: [beta-4, beta-5, beta-6, main]
+    branches: [beta-4, beta-5, beta-6, beta-7, main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -66,7 +66,7 @@ jobs:
           if [ "$CODE" -le "$OLD" ]; then exit 0; fi
           TAG="v$VERSION"
           ZIP="onn-hdr10-autofix-$TAG.zip"
-          gh release create "$TAG" "release/$ZIP" "release/onn-hdr10-logs-$TAG.apk" --target "$GITHUB_SHA" --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
+          gh release create "$TAG" "release/$ZIP" "release/onn-hdr10-logs-$TAG.apk" --target "$GITHUB_SHA" --prerelease --title "onn 4K Pro v2 - HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
           URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
           curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
           cmp /tmp/release.zip "release/$ZIP"
