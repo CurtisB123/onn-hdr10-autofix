@@ -4,9 +4,9 @@ Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware *
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-beta.2
+## Status: v1.0.0-beta.3 (source prepared)
 
-Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Standby/wake, long-term reliability, other firmware and FEL module compatibility remain unverified.
+Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 
 ## Requirements
 
@@ -32,6 +32,10 @@ Alternatively supply the previously compiled, device-tested HdrControl DEX with 
 ## Install
 
 Install the generated ZIP through Magisk Modules > Install from storage, then reboot. Stop any foreground test monitor before installation. Check that flock is available with `adb shell su -c "command -v flock"`.
+
+## Updates
+
+Starting with beta.3, Magisk can check the repository's update.json manifest and offer newer module ZIPs for manual installation. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. The beta.3 release asset must be uploaded separately; source publication alone does not create an installable release.
 
 ## Diagnostics
 
