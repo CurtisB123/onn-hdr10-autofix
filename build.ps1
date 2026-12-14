@@ -6,7 +6,7 @@ New-Item -ItemType Directory $stage | Out-Null
 try {
     Copy-Item "$PSScriptRoot\module\*" $stage -Recurse
     Copy-Item $Dex "$stage\hdrcontrol.dex"
-    $zip = Join-Path $PSScriptRoot 'onn-hdr10-autofix-v1.0.0-beta.2.zip'
+    $zip = Join-Path $PSScriptRoot 'onn-hdr10-autofix-v1.0.0-beta.3.zip'
     Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force
     Get-FileHash $zip -Algorithm SHA256
 } finally { Remove-Item $stage -Recurse -Force }
