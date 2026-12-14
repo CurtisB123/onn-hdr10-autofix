@@ -1,7 +1,7 @@
 name: Build and release
 on:
   push:
-    branches: [beta-4, beta-5, main]
+    branches: [beta-4, beta-5, beta-6, main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
