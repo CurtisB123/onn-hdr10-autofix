@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-beta.4 (development)
+
+- Magisk Action button for guarded manual recovery and diagnostic report.
+- Shared recovery lock, structured logs and timing.
+- Configurable poll interval and confirmation count; default unchanged.
+- Device and firmware checks, short-circuit polling, elapsed-time retry reset.
+- Optional read-only Android TV log viewer and CI build.
+- Not yet device-tested.
+
 ## 1.0.0-beta.3
 
 - Add Magisk in-app update discovery using a GitHub-hosted manifest.
