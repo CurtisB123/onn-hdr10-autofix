@@ -19,7 +19,13 @@ public class MainActivity extends Activity {
     private TextView text;
     private Button refresh, share, live;
     private boolean auto = false, busy = false;
-    private final Runnable tick = new Runnable() { public void run() { if (auto && !isDestroyed()) { if (!busy) load(); ui.postDelayed(this, 5000); } } };
+    private final Runnable tick = this::refreshTick;
+    private void refreshTick() {
+        if (auto && !isDestroyed()) {
+            if (!busy) load();
+            ui.postDelayed(tick, 5000);
+        }
+    }
     private String report = "";
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
