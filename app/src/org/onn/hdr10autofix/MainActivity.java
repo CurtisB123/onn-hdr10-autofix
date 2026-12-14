@@ -8,6 +8,9 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.content.Intent;
 import android.view.View;
+import android.view.Gravity;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.widget.*;
 import java.io.*;
 import java.util.concurrent.Executors;
@@ -19,6 +22,19 @@ public class MainActivity extends Activity {
     private final ExecutorService reader = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private TextView text, rootStatus;
+    private ScrollView scroll;
+    private int dp(float value) { return Math.round(value * getResources().getDisplayMetrics().density); }
+    private void styleButton(Button button) {
+        button.setTextSize(16); button.setAllCaps(false); button.setMinHeight(dp(48));
+        button.setTextColor(Color.WHITE); button.setPadding(dp(14),dp(8),dp(14),dp(8));
+        StateListDrawable states = new StateListDrawable();
+        GradientDrawable focused = new GradientDrawable(); focused.setColor(Color.rgb(41,72,120)); focused.setCornerRadius(dp(8)); focused.setStroke(dp(2),Color.rgb(125,211,252));
+        GradientDrawable normal = new GradientDrawable(); normal.setColor(Color.rgb(41,47,60)); normal.setCornerRadius(dp(8));
+        GradientDrawable disabled = new GradientDrawable(); disabled.setColor(Color.rgb(29,34,44)); disabled.setCornerRadius(dp(8));
+        states.addState(new int[]{-android.R.attr.state_enabled},disabled); states.addState(new int[]{android.R.attr.state_focused},focused); states.addState(new int[]{},normal);
+        button.setBackground(states); button.setFocusable(true);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0,dp(52),1f); lp.setMargins(dp(4),dp(8),dp(4),dp(8)); button.setLayoutParams(lp);
+    }
     private Button grant, refresh, share, live;
     private boolean auto = false, busy = false, rootGranted = false;
     private volatile Process activeProcess;
@@ -29,15 +45,15 @@ public class MainActivity extends Activity {
         super.onCreate(state);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setPadding(32,24,32,24);
+        root.setPadding(dp(40),dp(24),dp(40),dp(24));
         root.setBackgroundColor(Color.rgb(18,22,30));
         TextView title = new TextView(this);
         title.setText("HDR10 AutoFix");
-        title.setTextSize(26);
+        title.setTextSize(28);
         title.setTextColor(Color.WHITE);
         root.addView(title);
         rootStatus = new TextView(this);
-        rootStatus.setTextSize(16);
+        rootStatus.setTextSize(18);
         rootStatus.setTextColor(Color.LTGRAY);
         rootStatus.setText("Root access: not checked");
         root.addView(rootStatus);
@@ -47,19 +63,33 @@ public class MainActivity extends Activity {
         refresh = new Button(this); refresh.setText("Refresh logs");
         share = new Button(this); share.setText("Share report");
         live = new Button(this); live.setText("Live: off");
+        for (Button b : new Button[]{grant,refresh,live,share}) { b.setId(View.generateViewId()); styleButton(b); }
         buttons.addView(grant); buttons.addView(refresh);
         buttons.addView(live); buttons.addView(share);
         root.addView(buttons);
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setFocusable(true);
+        scroll = new ScrollView(this);
+        scroll.setId(View.generateViewId()); scroll.setFocusable(true);
+        scroll.setDescendantFocusability(android.view.ViewGroup.FOCUS_BLOCK_DESCENDANTS);
+        scroll.setFillViewport(true);
+        GradientDrawable logBackground = new GradientDrawable(); logBackground.setColor(Color.rgb(25,31,43)); logBackground.setCornerRadius(dp(8));
+        scroll.setBackground(logBackground); scroll.setPadding(dp(16),dp(12),dp(16),dp(12));
+        for (Button b : new Button[]{grant,refresh,live,share}) b.setNextFocusDownId(scroll.getId());
+        scroll.setOnKeyListener((v,key,event) -> {
+            if (event.getAction() != android.view.KeyEvent.ACTION_DOWN) return false;
+            if (key == android.view.KeyEvent.KEYCODE_DPAD_DOWN) { scroll.smoothScrollBy(0,dp(100)); return true; }
+            if (key == android.view.KeyEvent.KEYCODE_DPAD_UP) { if (scroll.getScrollY() <= 0) { if(rootGranted) refresh.requestFocus(); else grant.requestFocus(); } else scroll.smoothScrollBy(0,-dp(100)); return true; }
+            return false;
+        });
         text = new TextView(this);
         text.setTextColor(Color.LTGRAY);
-        text.setTextSize(15);
+        text.setTextSize(17);
         text.setTypeface(Typeface.MONOSPACE);
-        text.setTextIsSelectable(true);
+        text.setTextIsSelectable(false);
+        text.setFocusable(false); text.setPadding(dp(4),dp(4),dp(4),dp(4));
         scroll.addView(text);
         root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
+        TextView hint = new TextView(this); hint.setText("Use the D-pad to select controls and scroll logs. Back exits."); hint.setTextSize(13); hint.setTextColor(Color.LTGRAY); hint.setPadding(0,dp(8),0,0); root.addView(hint);
         setContentView(root);
         grant.setOnClickListener(v -> load(true));
         refresh.setOnClickListener(v -> load(false));
@@ -112,7 +142,6 @@ public class MainActivity extends Activity {
         busy = true;
         grant.setEnabled(false);
         refresh.setEnabled(false);
-        live.setEnabled(false);
         share.setEnabled(false);
         if (requestRoot) {
             rootStatus.setText("Root access: requesting");
@@ -178,7 +207,9 @@ public class MainActivity extends Activity {
                 if (isDestroyed()) return;
                 busy = false;
                 report = ok ? value : "";
+                int previousScroll = scroll.getScrollY();
                 text.setText(value);
+                if (auto) scroll.post(() -> scroll.scrollTo(0,previousScroll));
                 showAccess(allowed, access);
                 if (!allowed) grant.requestFocus();
                 else if (requestRoot) refresh.requestFocus();
