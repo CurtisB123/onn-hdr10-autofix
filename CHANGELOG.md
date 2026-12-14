@@ -2,6 +2,8 @@
 
 ## 1.0.0-beta.6
 
+- Refine onn. branding and reduce launcher wordmark size by 20%.
+
 - Fix companion startup crash caused by missing MainActivity$1 in the APK.
 - Include every compiled application class in D8 input and verify DEX class definitions before packaging.
 - Clean staging directories before builds.
@@ -10,7 +12,7 @@
 
 ## 1.0.0-beta.5
 
-- Rename Magisk module to Onn 4K Pro - HDR10 AutoFix; retain module ID.
+- Rename Magisk module to onn. 4K Pro - HDR10 AutoFix; retain module ID.
 - Bundle HDR10 AutoFix companion APK and install/update after boot.
 - Text-only launcher icon and TV banner.
 - Explicit root and log-readability checks, optional live refresh and recovery count.
