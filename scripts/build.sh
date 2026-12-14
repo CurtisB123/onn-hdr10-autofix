@@ -1,0 +1,28 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:?Android SDK required}}"
+BT="$SDK/build-tools/34.0.0"
+ANDROID="$SDK/platforms/android-34/android.jar"
+VERSION=$(sed -n 's/^version=//p' module/module.prop)
+mkdir -p out/classes out/dex out/module out/app-classes out/app-dex
+for f in module/*.sh; do sh -n "$f"; done
+javac --release 8 -d out/classes src/HdrControl.java
+"$BT/d8" --min-api 34 --output out/dex out/classes/HdrControl.class
+cp module/* out/module/
+cp out/dex/classes.dex out/module/hdrcontrol.dex
+chmod 755 out/module/service.sh out/module/action.sh
+(cd out/module && zip -q "../onn-hdr10-autofix-v$VERSION.zip" ./*)
+javac --release 8 -cp "$ANDROID" -d out/app-classes app/src/org/onn/hdr10autofix/MainActivity.java
+"$BT/d8" --lib "$ANDROID" --min-api 26 --output out/app-dex out/app-classes/org/onn/hdr10autofix/MainActivity.class
+"$BT/aapt2" link -I "$ANDROID" --manifest app/AndroidManifest.xml -o out/logs-unsigned.apk
+(cd out/app-dex && zip -q ../logs-unsigned.apk classes.dex)
+"$BT/zipalign" -f 4 out/logs-unsigned.apk out/logs-aligned.apk
+if [ -n "${APK_KEYSTORE:-}" ]; then
+    "$BT/apksigner" sign --ks "$APK_KEYSTORE" --ks-key-alias "${APK_KEY_ALIAS:?}" --ks-pass env:APK_KEY_PASSWORD --key-pass env:APK_KEY_PASSWORD --out "out/onn-hdr10-logs-v$VERSION.apk" out/logs-aligned.apk
+else
+    keytool -genkeypair -keystore out/test.keystore -storepass android -keypass android -alias test -keyalg RSA -keysize 2048 -validity 365 -dname "CN=Local Test" -noprompt
+    "$BT/apksigner" sign --ks out/test.keystore --ks-pass pass:android --key-pass pass:android --out "out/onn-hdr10-logs-v$VERSION.apk" out/logs-aligned.apk
+fi
+"$BT/apksigner" verify "out/onn-hdr10-logs-v$VERSION.apk"
+sha256sum out/onn-hdr10-*
