@@ -30,7 +30,7 @@ jobs:
             out/onn-hdr10-autofix-*.zip
             out/onn-hdr10-logs-*.apk
   release:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-24.04
     permissions:
@@ -47,7 +47,20 @@ jobs:
         run: |
           set -euo pipefail
           VERSION=$(sed -n 's/^version=//p' module/module.prop)
-          test "$GITHUB_REF_NAME" = "v$VERSION"
-          gh release create "$GITHUB_REF_NAME" "release/onn-hdr10-autofix-v$VERSION.zip" --verify-tag --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
-          # APK remains a test artifact until a stable signing key is configured.
-          # Do not change the public update feed automatically until device testing.
+          CODE=$(sed -n 's/^versionCode=//p' module/module.prop)
+          OLD=$(jq -r .versionCode update.json)
+          if [ "$CODE" -le "$OLD" ]; then exit 0; fi
+          TAG="v$VERSION"
+          ZIP="onn-hdr10-autofix-$TAG.zip"
+          gh release create "$TAG" "release/$ZIP" --target "$GITHUB_SHA" --prerelease --title "Onn HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
+          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
+          curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
+          cmp /tmp/release.zip "release/$ZIP"
+          jq --arg v "$VERSION" --argjson c "$CODE" --arg u "$URL" '.version=$v | .versionCode=$c | .zipUrl=$u' update.json > /tmp/update.json
+          cp /tmp/update.json update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add update.json
+          git commit -m "Publish Magisk update $TAG"
+          git push origin HEAD:main
+          # APK remains a test artifact until stable signing is configured.
