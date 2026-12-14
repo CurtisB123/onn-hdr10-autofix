@@ -1,4 +1,4 @@
-# Onn 4K Pro - HDR10 AutoFix
+# onn. 4K Pro - HDR10 AutoFix
 
 Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware **15640252**.
 
