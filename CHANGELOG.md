@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-beta.3
+
+- Add Magisk in-app update discovery using a GitHub-hosted manifest.
+- No changes to HDR recovery logic.
+- Beta.2 recovery verified with Magisk 30.7 and 31.1 on firmware 15640252, including one successful recovery with DV FEL and lossless passthrough modules installed.
+
 ## 1.0.0-beta.2
 
 - Detect HDR10 FORMAT_INVALID in addition to HDR10 FORMAT_SDR.
