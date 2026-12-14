@@ -1,13 +1,24 @@
 # Changelog
 
-## 1.0.0-beta.4 (development)
+## 1.0.0-beta.5 (development)
+
+- Rename Magisk module to Onn 4K Pro - HDR10 AutoFix; retain module ID.
+- Bundle HDR10 AutoFix companion APK and install/update after boot.
+- Text-only launcher icon and TV banner.
+- Explicit root and log-readability checks, optional live refresh and recovery count.
+- Preserve existing APK on installation failure; no automatic root grants.
+- Require permanent APK signing for public release; beta.4 test APK may require one manual uninstall.
+- HDR recovery detection and logic unchanged.
+- Pending device validation.
+
+## 1.0.0-beta.4
 
 - Magisk Action button for guarded manual recovery and diagnostic report.
 - Shared recovery lock, structured logs and timing.
 - Configurable poll interval and confirmation count; default unchanged.
 - Device and firmware checks, short-circuit polling, elapsed-time retry reset.
 - Optional read-only Android TV log viewer and CI build.
-- Not yet device-tested.
+- In-app module update and standalone log viewer installation confirmed on one device; HDR recovery regression testing remains outstanding.
 
 ## 1.0.0-beta.3
 
