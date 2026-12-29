@@ -29,8 +29,8 @@ public class MainActivity extends Activity {
     private final Handler ui=new Handler(Looper.getMainLooper());
     private final Runnable tick=this::refreshTick;
     private LinearLayout overview, logs;
-    private TextView source,output,success,failure,service,last,detail,notice,logText,rootStatus;
-    private Button overviewTab,logsTab,refresh,manual,live,share,logRefresh,logShare;
+    private TextView source,output,success,failure,service,last,detail,notice,logText,rootStatus,logNotice;
+    private Button overviewTab,logsTab,refresh,manual,live,share,logRefresh,logShare,logReset;
     private ScrollView logScroll;
     private boolean auto,busy,rootGranted,showingLogs,resumed;
     private Diagnostics snapshot;
@@ -121,6 +121,7 @@ public class MainActivity extends Activity {
         live.setOnClickListener(v->toggleLive());share.setOnClickListener(v->shareReport());
     }
     private void buildLogs(){
+        logs.setPadding(0,dp(12),0,0);
         logScroll=new ScrollView(this);logScroll.setId(View.generateViewId());logScroll.setFocusable(true);
         logScroll.setDescendantFocusability(ViewGroup.FOCUS_BLOCK_DESCENDANTS);logScroll.setFillViewport(true);
         StateListDrawable bg=new StateListDrawable();bg.addState(new int[]{android.R.attr.state_focused},shape(CARD,10,ACCENT));
@@ -128,11 +129,12 @@ public class MainActivity extends Activity {
         logText=text("No logs loaded.",14,INK);logText.setTypeface(Typeface.MONOSPACE);logText.setLineSpacing(dp(3),1);
         logText.setTextIsSelectable(false);logScroll.addView(logText);
         logs.addView(logScroll,new LinearLayout.LayoutParams(0,-1,65));
-        LinearLayout actions=panel(logs,35,true);logRefresh=button("Refresh logs");logShare=button("Share diagnostics");
-        add(actions,logRefresh,8);add(actions,logShare,8);
+        LinearLayout actions=panel(logs,35,true);logRefresh=button("Refresh logs");logShare=button("Share diagnostics");logReset=button("Reset log");
+        add(actions,logRefresh,0);add(actions,logShare,8);add(actions,logReset,8);
+        logNotice=text("",14,MUTED);add(actions,logNotice,8);
         add(actions,text("Up / Down to scroll.\nRight to select an action.\nCounts include retained logs.",15,MUTED),16);
-        logsTab.setNextFocusDownId(logScroll.getId());wire(logsTab,logRefresh,logShare);
-        logRefresh.setNextFocusLeftId(logScroll.getId());logShare.setNextFocusLeftId(logScroll.getId());
+        logsTab.setNextFocusDownId(logScroll.getId());wire(logsTab,logRefresh,logShare,logReset);
+        logRefresh.setNextFocusLeftId(logScroll.getId());logShare.setNextFocusLeftId(logScroll.getId());logReset.setNextFocusLeftId(logScroll.getId());
         logScroll.setNextFocusUpId(logsTab.getId());logScroll.setNextFocusRightId(logRefresh.getId());
         logScroll.setOnKeyListener((v,key,event)->{
             if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
@@ -140,7 +142,7 @@ public class MainActivity extends Activity {
             if(key==KeyEvent.KEYCODE_DPAD_UP){if(logScroll.getScrollY()<=0)logsTab.requestFocus();else logScroll.smoothScrollBy(0,-dp(100));return true;}
             return false;
         });
-        logRefresh.setOnClickListener(v->load(!rootGranted,false));logShare.setOnClickListener(v->shareReport());
+        logRefresh.setOnClickListener(v->load(!rootGranted,false));logShare.setOnClickListener(v->shareReport());logReset.setOnClickListener(v->confirmReset());
     }
     private void wire(Button tab,Button... buttons){
         for(int i=0;i<buttons.length;i++){
@@ -175,6 +177,15 @@ public class MainActivity extends Activity {
             .setMessage("Recovery runs only if the known fault is detected. The screen may briefly go black.")
             .setNegativeButton("Cancel",null).setPositiveButton("Attempt",(d,w)->load(false,true)).show();
     }
+    private void confirmReset(){
+        if(busy)return;
+        if(snapshot==null||!rootGranted){logNotice.setText("Refresh logs and grant root first.");return;}
+        AlertDialog dialog=new AlertDialog.Builder(this).setTitle("Reset recovery log?")
+            .setMessage("Clear retained recovery history, success and failure counts, and last success. This does not change HDR settings or stop the monitor.")
+            .setNegativeButton("Cancel",null)
+            .setPositiveButton("Reset",(d,w)->load(false,false,true)).create();
+        dialog.show();dialog.getButton(AlertDialog.BUTTON_NEGATIVE).requestFocus();
+    }
     private String runRoot(String command,int timeout) throws Exception{
         Process p=new ProcessBuilder("su","-c",command).redirectErrorStream(true).start();activeProcess=p;
         Future<String> f=reader.submit(()->{
@@ -186,14 +197,17 @@ public class MainActivity extends Activity {
         try{if(!p.waitFor(timeout,TimeUnit.SECONDS))throw new IOException("Request timed out");return f.get(5,TimeUnit.SECONDS);}
         finally{p.destroyForcibly();f.cancel(true);activeProcess=null;}
     }
-    private void load(boolean requestRoot,boolean repair){
+    private void load(boolean requestRoot,boolean repair){load(requestRoot,repair,false);}
+    private void load(boolean requestRoot,boolean repair,boolean reset){
         if(busy||isDestroyed()||(!requestRoot&&!rootGranted))return;busy=true;
         if(requestRoot)rootStatus.setText("Waiting for Magisk…");
         notice.setText(repair?"Checking fault…":"Refreshing…");
+        if(showingLogs||reset)logNotice.setText(reset?"Resetting history…":"Refreshing…");
         worker.execute(()->{
             String raw="",action="",error="";
             try{
                 if(repair)action=runRoot("test $(id -u) = 0 || exit 77; sh "+PATH+"/action.sh",90);
+                if(reset)action=runRoot("test $(id -u) = 0 || exit 77; sh "+PATH+"/reset-log.sh",15);
                 raw=runRoot(SNAPSHOT,requestRoot?90:15);
             }catch(Exception e){error=e.getMessage()==null?"Unable to read status":e.getMessage();}
             final String data=raw,result=action,problem=error;
@@ -204,10 +218,11 @@ public class MainActivity extends Activity {
                 if(rootGranted&&data.contains("\n---LOG---\n")){
                     report=data.substring("ROOT_GRANTED\n".length());snapshot=new Diagnostics(report);render(snapshot);
                     notice.setText(repair?firstLine(result):"Status refreshed");
+                    if(showingLogs||reset)logNotice.setText(reset?(result.trim().isEmpty()?"Reset result unavailable; check logs.":firstLine(result)):"Logs refreshed");
                 }else{
                     snapshot=null;report="";render(new Diagnostics(""));
                     notice.setText(!problem.isEmpty()?problem:rootGranted?"Module snapshot unavailable. Update and reboot.":"Allow root in Magisk, then retry.");
-                    if(showingLogs)logText.setText(notice.getText());stopLive();
+                    if(showingLogs){logText.setText(notice.getText());logNotice.setText(notice.getText());}stopLive();
                 }
             });
         });
@@ -218,7 +233,7 @@ public class MainActivity extends Activity {
     private void render(Diagnostics d){
         source.setText(d.sourceLabel());output.setText(d.outputLabel());success.setText(d.get("success"));failure.setText(d.get("failure"));
         service.setText("Monitor: "+d.get("service"));service.setTextColor("Running".equals(d.get("service"))?ACCENT:MUTED);
-        last.setText("Last success (retained logs): "+d.get("last"));
+        last.setText("Last success (retained logs): "+("0".equals(d.get("success"))?"None yet":d.get("last")));
         detail.setText(d.diagnosis()+"\nModule "+d.get("version")+"  •  Firmware "+d.get("firmware"));
         int y=logScroll.getScrollY();
         boolean followLatest=!showingLogs||y+logScroll.getHeight()>=logText.getHeight()-dp(32);

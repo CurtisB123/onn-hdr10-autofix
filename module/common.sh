@@ -20,11 +20,43 @@ needs_fix() {
     [ "$SUPPORT" = 0 ] || return 1
     [ "$(settings get global hdr_conversion_mode)" = 1 ]
 }
-log() {
+# Serialize log rotation, writes, snapshots and explicit history resets.
+log() (
+    exec 7>"$DATA/log.lock" || exit 1
+    flock 7 || exit 1
     LOG=$DATA/monitor.log
-    if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 131072 ]; then mv -f "$LOG" "$LOG.old"; fi
+    if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 131072 ]; then mv -f "$LOG" "$LOG.old" || exit 1; fi
     printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$LOG"
-}
+)
+reset_history() (
+    umask 077
+    [ -d "$DATA" ] || { echo "No log directory to reset"; exit 1; }
+    # Match the recovery -> log lock order; never interrupt a recovery.
+    exec 8>"$DATA/recovery.lock" || { echo "Cannot open recovery lock"; exit 1; }
+    flock -n 8 || { echo "Recovery in progress. Try again shortly."; exit 2; }
+    exec 7>"$DATA/log.lock" || { echo "Cannot open log lock"; exit 1; }
+    flock 7 || { echo "Cannot lock logs"; exit 1; }
+    rm -f "$DATA/monitor.log.old" &&
+        printf '%s [INFO] Recovery history reset by user\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" > "$DATA/monitor.log" ||
+        { echo "Unable to reset log history"; exit 1; }
+    echo "Recovery history reset"
+)
+retained_log_snapshot() (
+    if [ -d "$DATA" ]; then
+        exec 7>"$DATA/log.lock" || exit 1
+        flock 7 || exit 1
+    fi
+    if [ -r "$DATA/monitor.log" ] || [ -r "$DATA/monitor.log.old" ]; then
+        cat "$DATA/monitor.log.old" "$DATA/monitor.log" 2>/dev/null | awk '
+            /\[OK\] HDMI output:/ { ok++; last=$0; sub(/ \[OK\].*/, "", last) }
+            /\[WARN\] HDMI output:.*HDR10 not confirmed/ { fail++ }
+            END {printf "success=%d\nfailure=%d\nlast=%s\n",ok,fail,last}'
+    else
+        printf 'success=\nfailure=\nlast=\n'
+    fi
+    printf '%s\n' '---LOG---'
+    tail -150 "$DATA/monitor.log" 2>/dev/null || :
+)
 # Check the decoded source independently from the actual HDMI output.
 source_is_hdr10() {
     awk '/^vd1[^:]*: HDR10([[:space:]]|$)/ { found=1 } END {exit !found}' "$V/src_format" 2>/dev/null

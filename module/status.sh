@@ -24,16 +24,5 @@ field policy "$(safe_read "$P/hdr_policy")"
 field priority "$(safe_read "$H/hdr_priority_mode")"
 field conversion "$(settings get global hdr_conversion_mode 2>/dev/null)"
 field support "$(awk '/^[[:space:]]*hdr_support[[:space:]]/ {print $2; exit}' /sys/class/display/vinfo 2>/dev/null)"
-if [ -r "$DATA/monitor.log" ] || [ -r "$DATA/monitor.log.old" ]; then
-    cat "$DATA/monitor.log.old" "$DATA/monitor.log" 2>/dev/null | awk '
-        /\[OK\] HDMI output:/ { ok++; last=$0; sub(/ \[OK\].*/, "", last) }
-        /\[WARN\] HDMI output:.*HDR10 not confirmed/ { fail++ }
-        END {printf "success=%d\nfailure=%d\nlast=%s\n",ok,fail,last}'
-else
-    field success ""
-    field failure ""
-    field last ""
-fi
-printf '%s\n' '---LOG---'
-tail -150 "$DATA/monitor.log" 2>/dev/null
+retained_log_snapshot || printf 'success=\nfailure=\nlast=\n---LOG---\nLog snapshot unavailable\n'
 exit 0

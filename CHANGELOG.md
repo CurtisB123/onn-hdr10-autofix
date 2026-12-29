@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.3 (device validation pending)
+
+- Add TV-friendly spacing beneath the Recovery log tabs and a D-pad accessible Reset log action with confirmation.
+- Reset current and rotated recovery history and counters without changing HDR settings or interrupting active recovery; serialize log reads, writes and resets.
+- RC2 verified on jarvis2 firmware 15640252 with one automatic HDMI HDR10 recovery confirmed in four seconds and no new failures.
+- No changes to HDR detection, recovery command, verification window, signing or public update channel.
+
 ## 1.0.0-rc.2 (device validation pending)
 
 - Verify HDMI HDR10 over a bounded 12-second window after recovery, requiring two consecutive HDR10 output samples with an HDR10 source.
