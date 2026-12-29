@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.2 (device validation pending)
+
+- Verify HDMI HDR10 over a bounded 12-second window after recovery, requiring two consecutive HDR10 output samples with an HDR10 source.
+- Do not record playback ending or changing during verification as a failed recovery.
+- Refresh the companion when returning from playback, and show the newest log entries when opening Recovery log.
+- Keep the same guarded recovery command, module ID, signing key and public update channel.
+
 ## 1.0.0-rc.1 (device validation pending)
 
 - Rebuilt companion around Overview and Recovery log pages with high-contrast D-pad focus and readable TV typography.

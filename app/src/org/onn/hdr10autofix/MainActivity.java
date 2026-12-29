@@ -149,8 +149,10 @@ public class MainActivity extends Activity {
         }
     }
     private void showPage(boolean isLog){
+        boolean enteringLogs=isLog&&!showingLogs;
         showingLogs=isLog;overview.setVisibility(isLog?View.GONE:View.VISIBLE);logs.setVisibility(isLog?View.VISIBLE:View.GONE);
         overviewTab.setSelected(!isLog);logsTab.setSelected(isLog);
+        if(enteringLogs)logScroll.post(()->logScroll.scrollTo(0,logText.getHeight()));
     }
     private void toggleLive(){
         if(!rootGranted){load(true,false);return;}
@@ -218,9 +220,12 @@ public class MainActivity extends Activity {
         service.setText("Monitor: "+d.get("service"));service.setTextColor("Running".equals(d.get("service"))?ACCENT:MUTED);
         last.setText("Last success (retained logs): "+d.get("last"));
         detail.setText(d.diagnosis()+"\nModule "+d.get("version")+"  •  Firmware "+d.get("firmware"));
-        int y=logScroll.getScrollY();logText.setText(d.logs.isEmpty()?"No retained logs.":d.logs);logScroll.post(()->logScroll.scrollTo(0,y));
+        int y=logScroll.getScrollY();
+        boolean followLatest=!showingLogs||y+logScroll.getHeight()>=logText.getHeight()-dp(32);
+        logText.setText(d.logs.isEmpty()?"No retained logs.":d.logs);
+        logScroll.post(()->logScroll.scrollTo(0,followLatest?logText.getHeight():y));
     }
-    @Override protected void onResume(){super.onResume();resumed=true;}
+    @Override protected void onResume(){super.onResume();resumed=true;if(rootGranted&&!busy)load(false,false);}
     @Override protected void onStop(){resumed=false;stopLive();super.onStop();}
     @Override public void onBackPressed(){if(showingLogs){showPage(false);overviewTab.requestFocus();}else super.onBackPressed();}
     @Override protected void onDestroy(){
