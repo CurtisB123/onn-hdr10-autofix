@@ -18,6 +18,11 @@ public class DiagnosticsTest {
         check("Dolby Vision".equals(disabled.outputLabel()),"DV label");
         check(!new Diagnostics("").canRecover(),"unavailable");
         check("Unavailable".equals(new Diagnostics("").get("success")),"missing counts");
+        check("HDR10-AutoFix_1970-01-01_00-00-00-000_UTC.txt".equals(Diagnostics.exportName(0)),"UTC filename");
+        check(!Diagnostics.exportName(0).equals(Diagnostics.exportName(1)),"millisecond timestamp");
+        check("4:2:0 · 10-bit".equals(new Diagnostics(base+"link=420,10bit\n").linkLabel()),"HDMI link");
+        check("On".equals(good.matchRangeLabel()),"match range");
+        check("Unknown".equals(new Diagnostics("").matchRangeLabel()),"missing match range");
         System.out.println("Diagnostics tests passed");
     }
 }

@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.0-rc.4 (device export validation pending)
+
+- Save separate UTC-timestamped Magisk diagnostic reports rather than overwriting report.txt; handle same-second collisions.
+- Add explicit Save log to Downloads/HDR10 AutoFix with a fresh timestamped snapshot, and a dated subject for text sharing.
+- Display HDMI link format and match-range status on the overview.
+- Saved exports are retained when resetting recovery history. Recovery logic, verification, signing and update channel are unchanged.
+
 ## 1.0.0-rc.3 (device validation pending)
 
 - Add TV-friendly spacing beneath the Recovery log tabs and a D-pad accessible Reset log action with confirmation.

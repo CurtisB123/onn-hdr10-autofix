@@ -1,6 +1,10 @@
 package org.onn.hdr10autofix;
 import java.util.HashMap;
 import java.util.Map;
+import java.text.SimpleDateFormat;
+import java.util.Date;
+import java.util.Locale;
+import java.util.TimeZone;
 
 final class Diagnostics {
     private final Map<String,String> fields = new HashMap<>();
@@ -33,6 +37,22 @@ final class Diagnostics {
         if (source.startsWith("NONE ")) return "No video";
         if (source.startsWith("DOVI ") || source.startsWith("DV ")) return "Dolby Vision";
         return source;
+    }
+    static String exportName(long millis) {
+        SimpleDateFormat format=new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss-SSS",Locale.ROOT);
+        format.setTimeZone(TimeZone.getTimeZone("UTC"));
+        return "HDR10-AutoFix_"+format.format(new Date(millis))+"_UTC.txt";
+    }
+    String linkLabel() {
+        String link=get("link");
+        if(link.matches("(420|422|444),[0-9]+bit"))
+            return link.charAt(0)+":"+link.charAt(1)+":"+link.charAt(2)+" · "+link.substring(4).replace("bit","-bit");
+        if(link.matches("(?i)rgb,[0-9]+bit"))return "RGB · "+link.substring(4).replace("bit","-bit");
+        return link;
+    }
+    String matchRangeLabel() {
+        if("Unavailable".equals(get("policy"))||"Unavailable".equals(get("conversion")))return "Unknown";
+        return "1".equals(get("policy"))&&"1".equals(get("conversion"))?"On":"Off";
     }
     String diagnosis() {
         if (!canRecover()) return "Monitor is not confirmed running.";

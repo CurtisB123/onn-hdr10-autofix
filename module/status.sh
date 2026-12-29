@@ -4,6 +4,7 @@ MODDIR=$(dirname "$0")
 . "$MODDIR/common.sh"
 field() { printf '%s=%s\n' "$1" "$2"; }
 safe_read() { read_value "$1" 2>/dev/null; }
+field captured "$(date -u '+%Y-%m-%d %H:%M:%S UTC')"
 field version "$(sed -n 's/^version=//p' "$MODDIR/module.prop")"
 field firmware "$(getprop ro.build.version.incremental)"
 field device "$(getprop ro.product.device)"

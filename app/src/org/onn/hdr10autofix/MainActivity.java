@@ -3,6 +3,13 @@ package org.onn.hdr10autofix;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.Intent;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.provider.MediaStore;
+import java.nio.charset.StandardCharsets;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
@@ -30,7 +37,7 @@ public class MainActivity extends Activity {
     private final Runnable tick=this::refreshTick;
     private LinearLayout overview, logs;
     private TextView source,output,success,failure,service,last,detail,notice,logText,rootStatus,logNotice;
-    private Button overviewTab,logsTab,refresh,manual,live,share,logRefresh,logShare,logReset;
+    private Button overviewTab,logsTab,refresh,manual,live,share,logRefresh,logShare,logSave,logReset;
     private ScrollView logScroll;
     private boolean auto,busy,rootGranted,showingLogs,resumed;
     private Diagnostics snapshot;
@@ -129,12 +136,12 @@ public class MainActivity extends Activity {
         logText=text("No logs loaded.",14,INK);logText.setTypeface(Typeface.MONOSPACE);logText.setLineSpacing(dp(3),1);
         logText.setTextIsSelectable(false);logScroll.addView(logText);
         logs.addView(logScroll,new LinearLayout.LayoutParams(0,-1,65));
-        LinearLayout actions=panel(logs,35,true);logRefresh=button("Refresh logs");logShare=button("Share diagnostics");logReset=button("Reset log");
-        add(actions,logRefresh,0);add(actions,logShare,8);add(actions,logReset,8);
+        LinearLayout actions=panel(logs,35,true);logRefresh=button("Refresh logs");logShare=button("Share diagnostics");logSave=button("Save log");logReset=button("Reset log");
+        add(actions,logRefresh,0);add(actions,logShare,8);add(actions,logSave,8);add(actions,logReset,8);
         logNotice=text("",14,MUTED);add(actions,logNotice,8);
         add(actions,text("Up / Down to scroll.\nRight to select an action.\nCounts include retained logs.",15,MUTED),16);
-        logsTab.setNextFocusDownId(logScroll.getId());wire(logsTab,logRefresh,logShare,logReset);
-        logRefresh.setNextFocusLeftId(logScroll.getId());logShare.setNextFocusLeftId(logScroll.getId());logReset.setNextFocusLeftId(logScroll.getId());
+        logsTab.setNextFocusDownId(logScroll.getId());wire(logsTab,logRefresh,logShare,logSave,logReset);
+        logRefresh.setNextFocusLeftId(logScroll.getId());logShare.setNextFocusLeftId(logScroll.getId());logSave.setNextFocusLeftId(logScroll.getId());logReset.setNextFocusLeftId(logScroll.getId());
         logScroll.setNextFocusUpId(logsTab.getId());logScroll.setNextFocusRightId(logRefresh.getId());
         logScroll.setOnKeyListener((v,key,event)->{
             if(event.getAction()!=KeyEvent.ACTION_DOWN)return false;
@@ -142,7 +149,7 @@ public class MainActivity extends Activity {
             if(key==KeyEvent.KEYCODE_DPAD_UP){if(logScroll.getScrollY()<=0)logsTab.requestFocus();else logScroll.smoothScrollBy(0,-dp(100));return true;}
             return false;
         });
-        logRefresh.setOnClickListener(v->load(!rootGranted,false));logShare.setOnClickListener(v->shareReport());logReset.setOnClickListener(v->confirmReset());
+        logRefresh.setOnClickListener(v->load(!rootGranted,false));logShare.setOnClickListener(v->shareReport());logSave.setOnClickListener(v->load(!rootGranted,false,false,true));logReset.setOnClickListener(v->confirmReset());
     }
     private void wire(Button tab,Button... buttons){
         for(int i=0;i<buttons.length;i++){
@@ -168,7 +175,37 @@ public class MainActivity extends Activity {
     private void shareReport(){
         if(busy||report.isEmpty()){Toast.makeText(this,"Refresh diagnostics first.",Toast.LENGTH_SHORT).show();return;}
         Intent send=new Intent(Intent.ACTION_SEND);send.setType("text/plain");send.putExtra(Intent.EXTRA_TEXT,report);
+        send.putExtra(Intent.EXTRA_SUBJECT,Diagnostics.exportName(System.currentTimeMillis()));
         startActivity(Intent.createChooser(send,"Share diagnostics"));
+    }
+    // A fresh, user-initiated export. MediaStore keeps files in Downloads
+    // across app updates and handles filename collisions; no storage grant needed.
+    private String saveDiagnostics(String data) throws IOException {
+        if(Build.VERSION.SDK_INT<29)throw new IOException("Save log requires Android 10 or later; use Share diagnostics.");
+        String name=Diagnostics.exportName(System.currentTimeMillis());
+        ContentValues values=new ContentValues();
+        values.put(MediaStore.MediaColumns.DISPLAY_NAME,name);
+        values.put(MediaStore.MediaColumns.MIME_TYPE,"text/plain");
+        values.put(MediaStore.MediaColumns.RELATIVE_PATH,Environment.DIRECTORY_DOWNLOADS+"/HDR10 AutoFix");
+        values.put(MediaStore.MediaColumns.IS_PENDING,1);
+        Uri uri=getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI,values);
+        if(uri==null)throw new IOException("Could not create log file.");
+        boolean complete=false;
+        try{
+            try(OutputStream out=getContentResolver().openOutputStream(uri,"w")){
+                if(out==null)throw new IOException("Could not open log file.");
+                out.write(data.getBytes(StandardCharsets.UTF_8));
+            }
+            ContentValues ready=new ContentValues();ready.put(MediaStore.MediaColumns.IS_PENDING,0);
+            if(getContentResolver().update(uri,ready,null,null)!=1)throw new IOException("Could not finish log file.");
+            complete=true;
+            try(Cursor cursor=getContentResolver().query(uri,new String[]{MediaStore.MediaColumns.DISPLAY_NAME},null,null,null)){
+                if(cursor!=null&&cursor.moveToFirst())name=cursor.getString(0);
+            }catch(RuntimeException ignored){}
+            return "Saved to Downloads/HDR10 AutoFix/"+name;
+        }finally{
+            if(!complete)try{getContentResolver().delete(uri,null,null);}catch(RuntimeException ignored){}
+        }
     }
     private void confirmRepair(){
         if(busy)return;
@@ -198,17 +235,22 @@ public class MainActivity extends Activity {
         finally{p.destroyForcibly();f.cancel(true);activeProcess=null;}
     }
     private void load(boolean requestRoot,boolean repair){load(requestRoot,repair,false);}
-    private void load(boolean requestRoot,boolean repair,boolean reset){
+    private void load(boolean requestRoot,boolean repair,boolean reset){load(requestRoot,repair,reset,false);}
+    private void load(boolean requestRoot,boolean repair,boolean reset,boolean save){
         if(busy||isDestroyed()||(!requestRoot&&!rootGranted))return;busy=true;
         if(requestRoot)rootStatus.setText("Waiting for Magisk…");
         notice.setText(repair?"Checking fault…":"Refreshing…");
-        if(showingLogs||reset)logNotice.setText(reset?"Resetting history…":"Refreshing…");
+        if(showingLogs||reset||save)logNotice.setText(save?"Saving log…":reset?"Resetting history…":"Refreshing…");
         worker.execute(()->{
             String raw="",action="",error="";
             try{
                 if(repair)action=runRoot("test $(id -u) = 0 || exit 77; sh "+PATH+"/action.sh",90);
                 if(reset)action=runRoot("test $(id -u) = 0 || exit 77; sh "+PATH+"/reset-log.sh",15);
                 raw=runRoot(SNAPSHOT,requestRoot?90:15);
+                if(save&&raw.startsWith("ROOT_GRANTED\n")&&raw.contains("\n---LOG---\n")){
+                    try{action=saveDiagnostics(raw.substring("ROOT_GRANTED\n".length()));}
+                    catch(Exception ex){action="Save failed: "+(ex.getMessage()==null?"Unable to write log":ex.getMessage());}
+                }
             }catch(Exception e){error=e.getMessage()==null?"Unable to read status":e.getMessage();}
             final String data=raw,result=action,problem=error;
             ui.post(()->{
@@ -218,7 +260,8 @@ public class MainActivity extends Activity {
                 if(rootGranted&&data.contains("\n---LOG---\n")){
                     report=data.substring("ROOT_GRANTED\n".length());snapshot=new Diagnostics(report);render(snapshot);
                     notice.setText(repair?firstLine(result):"Status refreshed");
-                    if(showingLogs||reset)logNotice.setText(reset?(result.trim().isEmpty()?"Reset result unavailable; check logs.":firstLine(result)):"Logs refreshed");
+                    if(showingLogs||reset||save)logNotice.setText(save?(result.startsWith("Saved to ")? "Saved to Downloads/HDR10 AutoFix":result.trim().isEmpty()?"Save result unavailable.":result):reset?(result.trim().isEmpty()?"Reset result unavailable; check logs.":firstLine(result)):"Logs refreshed");
+                    if(save)Toast.makeText(this,result.isEmpty()?"Save result unavailable.":result,Toast.LENGTH_LONG).show();
                 }else{
                     snapshot=null;report="";render(new Diagnostics(""));
                     notice.setText(!problem.isEmpty()?problem:rootGranted?"Module snapshot unavailable. Update and reboot.":"Allow root in Magisk, then retry.");
@@ -234,7 +277,7 @@ public class MainActivity extends Activity {
         source.setText(d.sourceLabel());output.setText(d.outputLabel());success.setText(d.get("success"));failure.setText(d.get("failure"));
         service.setText("Monitor: "+d.get("service"));service.setTextColor("Running".equals(d.get("service"))?ACCENT:MUTED);
         last.setText("Last success (retained logs): "+("0".equals(d.get("success"))?"None yet":d.get("last")));
-        detail.setText(d.diagnosis()+"\nModule "+d.get("version")+"  •  Firmware "+d.get("firmware"));
+        detail.setText(d.diagnosis()+"\nHDMI link: "+d.linkLabel()+"  •  Match range: "+d.matchRangeLabel()+"\nModule "+d.get("version")+"  •  Firmware "+d.get("firmware"));
         int y=logScroll.getScrollY();
         boolean followLatest=!showingLogs||y+logScroll.getHeight()>=logText.getHeight()-dp(32);
         logText.setText(d.logs.isEmpty()?"No retained logs.":d.logs);

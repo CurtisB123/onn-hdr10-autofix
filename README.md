@@ -4,9 +4,9 @@ Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware *
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-rc.1 (release candidate; device validation pending)
+## Status: v1.0.0-rc.4 (release candidate; export validation pending)
 
-Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
+Automatic recovery after reboot has been observed on one device, including RC2 recovery in four seconds. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 
 ## Requirements
 
@@ -39,7 +39,7 @@ Starting with beta.3, Magisk can check the repository's update.json manifest and
 
 ## Companion dashboard and configuration
 
-Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The bundled companion APK provides a TV remote-friendly Overview and Recovery log. Overview shows detected source, actual HDMI output, monitor state, success/failure counts from retained structured logs, last successful recovery and version. The log page scrolls through the latest 150 lines. Use Left/Right on the top navigation to switch pages, Down to access actions or scroll logs, and Back to return. Refresh is manual by default; optional five-second live refresh stops when the app leaves the foreground. Share diagnostics uses Android's share sheet without automatic uploads. Attempt recovery requires confirmation and invokes the same guarded Magisk Action (no repair if the known fault is absent). Root is requested through Magisk; if denied, grant the app permission in Magisk > Superuser. The status snapshot is read-only. Root grants themselves are powerful: install only a trusted build. Review reports before sharing.
+Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a unique UTC-timestamped report under /data/adb/onn_hdr10_autofix/reports/. Existing report.txt files are left untouched. The bundled companion APK provides a TV remote-friendly Overview and Recovery log. Overview shows detected source, actual HDMI output, monitor state, success/failure counts from retained structured logs, last successful recovery and version. The log page scrolls through the latest 150 lines. Use Left/Right on the top navigation to switch pages, Down to access actions or scroll logs, and Back to return. Refresh is manual by default; optional five-second live refresh stops when the app leaves the foreground. Share diagnostics uses Android's share sheet without automatic uploads. Save log exports a fresh, uniquely timestamped text snapshot to Downloads/HDR10 AutoFix on Android 10 or newer. Reset log clears only retained monitor history and counters, not saved reports. Attempt recovery requires confirmation and invokes the same guarded Magisk Action (no repair if the known fault is absent). Root is requested through Magisk; if denied, grant the app permission in Magisk > Superuser. The status snapshot does not change HDR settings. Root grants themselves are powerful: install only a trusted build. Review reports before sharing.
 
 Optional root-owned /data/adb/onn_hdr10_autofix/config.conf: INTERVAL=2 (1–5 seconds), CONFIRM=2 (2–4 consecutive samples). Reboot to apply. Defaults are unchanged; shorter intervals are experimental.
 

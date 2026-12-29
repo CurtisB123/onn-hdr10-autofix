@@ -120,5 +120,30 @@ report() {
     cat "$V/src_format"
     tr -d '\r' < /sys/class/display/vinfo | grep 'hdr_support'
     echo "--- Recent logs ---"
-    tail -100 "$DATA/monitor.log" 2>/dev/null
+    tail -100 "$DATA/monitor.log" 2>/dev/null || :
 }
+
+# Explicit reports are retained independently of the rotating monitor history.
+save_report() (
+    umask 077
+    DIR="$DATA/reports"
+    mkdir -p "$DIR" || exit 1
+    STAMP=$(date -u '+%Y-%m-%d_%H-%M-%S') || exit 1
+    N=0
+    while [ "$N" -lt 100 ]; do
+        SUFFIX=
+        [ "$N" = 0 ] || SUFFIX="_$N"
+        FILE="$DIR/HDR10-AutoFix_${STAMP}_UTC${SUFFIX}.txt"
+        # Reserve atomically; never overwrite a previous report.
+        if (set -C; : > "$FILE") 2>/dev/null; then
+            if report > "$FILE"; then
+                printf '%s\n' "$FILE"
+                exit 0
+            fi
+            rm -f "$FILE"
+            exit 1
+        fi
+        N=$((N+1))
+    done
+    exit 1
+)
