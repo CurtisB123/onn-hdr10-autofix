@@ -1,7 +1,7 @@
 name: Build and release
 on:
   push:
-    branches: [beta-4, beta-5, beta-6, beta-7, main]
+    branches: [beta-4, beta-5, beta-6, beta-7, release-v1.0-rc1, main]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -33,7 +33,7 @@ jobs:
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$APK_KEYSTORE"
             chmod 600 "$APK_KEYSTORE"
             trap 'rm -f "$APK_KEYSTORE"' EXIT
-          elif grep -q '^version=1\.0\.0-rc\.1
+          elif grep -q '^version=1\.0\.0-rc\.1$' module/module.prop || { [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ vars.COMPANION_RELEASE_SIGNING_READY }}" = "true" ]; }; then
             echo "Release signing secret missing"; exit 1
           fi
           bash scripts/build.sh
@@ -69,51 +69,6 @@ jobs:
           FLAGS=()
           case "$VERSION" in *-*) FLAGS+=(--prerelease);; esac
           gh release create "$TAG" "release/$ZIP" "release/onn-hdr10-logs-$TAG.apk" --target "$GITHUB_SHA" "${FLAGS[@]}" --title "onn 4K Pro v2 - HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
-          URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
-          curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
-          cmp /tmp/release.zip "release/$ZIP"
-          jq --arg v "$VERSION" --argjson c "$CODE" --arg u "$URL" '.version=$v | .versionCode=$c | .zipUrl=$u' update.json > /tmp/update.json
-          cp /tmp/update.json update.json
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add update.json
-          git commit -m "Publish Magisk update $TAG"
-          git push origin HEAD:main
-          # The bundled APK and standalone release APK share the same signing key.
- module/module.prop || { [ "${{ github.ref }}" = "refs/heads/main" ] && [ "${{ vars.COMPANION_RELEASE_SIGNING_READY }}" = "true" ]; }; then
-            echo "Release signing secret missing"; exit 1
-          fi
-          bash scripts/build.sh
-      - uses: actions/upload-artifact@v4
-        with:
-          name: beta-build
-          path: |
-            out/onn-hdr10-autofix-*.zip
-            out/onn-hdr10-logs-*.apk
-  release:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.COMPANION_RELEASE_SIGNING_READY == 'true'
-    needs: build
-    runs-on: ubuntu-24.04
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: beta-build
-          path: release
-      - name: Create prerelease
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          VERSION=$(sed -n 's/^version=//p' module/module.prop)
-          CODE=$(sed -n 's/^versionCode=//p' module/module.prop)
-          OLD=$(jq -r .versionCode update.json)
-          if [ "$CODE" -le "$OLD" ]; then exit 0; fi
-          TAG="v$VERSION"
-          ZIP="onn-hdr10-autofix-$TAG.zip"
-          gh release create "$TAG" "release/$ZIP" "release/onn-hdr10-logs-$TAG.apk" --target "$GITHUB_SHA" --prerelease --title "onn 4K Pro v2 - HDR10 AutoFix $VERSION" --notes-file CHANGELOG.md
           URL="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$ZIP"
           curl -fLsS --retry 5 --retry-all-errors "$URL" -o /tmp/release.zip
           cmp /tmp/release.zip "release/$ZIP"
