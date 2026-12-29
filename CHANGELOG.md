@@ -1,5 +1,53 @@
 # Changelog
 
+## 1.0.0 — 2026-12-29
+
+First stable release of onn 4K Pro v2 - HDR10 AutoFix (versionCode 10013).
+
+- Automatically detects the known HDR10-to-SDR transition failure and restores native HDR10 using the existing vendor priority. Requires Match Content Dynamic Range.
+- Confirms actual HDMI HDR10 output before recording a successful recovery; bounded retries and cooldown protect against repeated interruptions.
+- Bundled, signed Android TV companion automatically installs or updates after reboot, with remote-friendly navigation, Magisk root authorization, status, recovery counters, HDMI link details and last successful recovery.
+- Guarded manual recovery, resettable recovery history, unique UTC timestamped diagnostic exports and user-initiated sharing.
+- Fix Android shell log locking and add regression tests. RC5 device testing confirmed recovery in five seconds, log reset, readable logs and one success with zero failures.
+- Same module ID, companion package, signing key and Magisk update URL; upgrades from previous beta and RC builds.
+- Validated on jarvis2 US firmware 15640252 with Magisk 30.7. Other firmware and all third-party module combinations are not guaranteed.
+
+## 1.0.0-rc.5
+
+- Fix Android shell file descriptor inheritance for log snapshots, log writes, reset, manual recovery and monitor locking. Retain advisory locking by explicitly passing the open descriptor on standard input.
+- Add a regression test simulating an external command that closes higher file descriptors.
+- Preserve existing logs, saved reports, timestamped exports, and HDR recovery detection and verification.
+
+## 1.0.0-rc.4 (device export validation pending)
+
+- Save separate UTC-timestamped Magisk diagnostic reports rather than overwriting report.txt; handle same-second collisions.
+- Add explicit Save log to Downloads/HDR10 AutoFix with a fresh timestamped snapshot, and a dated subject for text sharing.
+- Display HDMI link format and match-range status on the overview.
+- Saved exports are retained when resetting recovery history. Recovery logic, verification, signing and update channel are unchanged.
+
+## 1.0.0-rc.3 (device validation pending)
+
+- Add TV-friendly spacing beneath the Recovery log tabs and a D-pad accessible Reset log action with confirmation.
+- Reset current and rotated recovery history and counters without changing HDR settings or interrupting active recovery; serialize log reads, writes and resets.
+- RC2 verified on jarvis2 firmware 15640252 with one automatic HDMI HDR10 recovery confirmed in four seconds and no new failures.
+- No changes to HDR detection, recovery command, verification window, signing or public update channel.
+
+## 1.0.0-rc.2
+
+- Verify HDMI HDR10 over a bounded 12-second window after recovery, requiring two consecutive HDR10 output samples with an HDR10 source.
+- Do not record playback ending or changing during verification as a failed recovery.
+- Refresh the companion when returning from playback, and show the newest log entries when opening Recovery log.
+- Keep the same guarded recovery command, module ID, signing key and public update channel.
+
+## 1.0.0-rc.1 (device validation pending)
+
+- Rebuilt companion around Overview and Recovery log pages with high-contrast D-pad focus and readable TV typography.
+- Show input source, actual HDMI output, monitor status, retained recovery totals and last success.
+- Preserve first-launch Magisk authorization, optional live refresh and user-initiated sharing.
+- Add confirmed manual recovery through the existing guarded Magisk action; no changes to automatic recovery logic.
+- Add read-only snapshot and parser tests. Same module ID, package ID and permanent signing key.
+- Test alongside current Dolby Vision FEL and Nuvio Arc add-on before promoting to stable.
+
 ## 1.0.0-beta.7
 
 - Rename module to onn 4K Pro v2 - HDR10 AutoFix without changing module ID.

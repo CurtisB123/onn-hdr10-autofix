@@ -8,8 +8,8 @@ while [ "$(getprop sys.boot_completed)" != 1 ]; do sleep 3; done
 sleep 10
 [ -f "$MODDIR/disable" ] && exit 0
 command -v flock >/dev/null 2>&1 || { log ERROR "flock missing"; exit 1; }
-exec 9>"$DATA/monitor.lock"
-flock -n 9 || exit 0
+exec 9<>"$DATA/monitor.lock"
+flock -n 0 <&9 || exit 0
 INTERVAL=2
 CONFIRM=2
 # Parse only allowlisted values; never source user configuration.

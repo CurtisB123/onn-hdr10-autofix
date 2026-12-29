@@ -4,9 +4,9 @@ Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware *
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-beta.7 (first-launch authorization and TV navigation)
+## Status: v1.0.0 (stable)
 
-Automatic recovery after reboot has been observed on one device. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
+Validated on one rooted jarvis2 device running firmware 15640252 and Magisk 30.7. RC5 confirmed automatic HDR10 recovery in five seconds, working log reset, recovery history and dashboard counters. RC2 also confirmed recovery in four seconds. Earlier beta testing included Magisk 31.1 and the Dolby Vision FEL and lossless passthrough modules. This does not establish compatibility with every version of third-party modules, actual FEL composition, every standby/wake sequence, or other firmware.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ java -cp r8.jar com.android.tools.r8.D8 --min-api 34 --output dex classes/HdrCon
 powershell -ExecutionPolicy Bypass -File .\build.ps1 -Dex .\dex\classes.dex -Apk .\companion.apk
 ```
 
-Alternatively supply the previously compiled, device-tested HdrControl DEX with -Dex. The included Java source reproduces the utility used during device testing; a fresh repository build has not been independently device-tested.
+Alternatively supply the previously compiled, device-tested HdrControl DEX with -Dex. The included Java source reproduces the utility used during device testing; the release-candidate repository build has been tested on the target device.
 
 ## Install
 
@@ -35,11 +35,11 @@ Install the generated ZIP through Magisk Modules > Install from storage, then re
 
 ## Updates
 
-Starting with beta.3, Magisk can check the repository's update.json manifest and offer newer module ZIPs for manual installation. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. Public releases require permanent signing and a successful build. Beta.5 automatic companion installation was confirmed on one device, but the APK omitted an inner class. Beta.6 includes all compiled app classes and validates their DEX definitions.
+Magisk checks the repository's update.json manifest and offers newer module ZIPs for user-initiated installation. Stable v1.0.0 (versionCode 10013) supersedes all beta and release-candidate builds. Existing beta.2 users must install beta.3 manually once. Only publish a newer manifest version after its matching release ZIP is uploaded and verified. Public releases require permanent signing and a successful build. Beta.5 automatic companion installation was confirmed on one device, but the APK omitted an inner class. Beta.6 includes all compiled app classes and validates their DEX definitions.
 
-## Beta.4 diagnostics and configuration
+## Companion dashboard and configuration
 
-Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a report at /data/adb/onn_hdr10_autofix/report.txt. The bundled companion APK displays the latest 150 lines, current HDMI output and source format, with refresh, optional five-second live refresh, recovery count and share controls. On launch it requests root permission through Magisk and displays the verified root status. A Grant root access button allows retries; if a denial was remembered, change the app policy in Magisk > Superuser. Controls have large focus indicators and D-pad navigation. Use Down to focus and scroll logs, Up at the top to return to the controls, and Back to exit. Its root commands are fixed and read-only. Root grants themselves are powerful: install only a trusted build. No network permission or automatic report upload is requested. Review reports before sharing.
+Magisk's Action button attempts recovery only if the known fault is present, then prints and saves a unique UTC-timestamped report under /data/adb/onn_hdr10_autofix/reports/. Existing report.txt files are left untouched. The bundled companion APK provides a TV remote-friendly Overview and Recovery log. Overview shows detected source, actual HDMI output, monitor state, success/failure counts from retained structured logs, last successful recovery and version. The log page scrolls through the latest 150 lines. Use Left/Right on the top navigation to switch pages, Down to access actions or scroll logs, and Back to return. Refresh is manual by default; optional five-second live refresh stops when the app leaves the foreground. Share diagnostics uses Android's share sheet without automatic uploads. Save log exports a fresh, uniquely timestamped text snapshot to Downloads/HDR10 AutoFix on Android 10 or newer. Reset log clears only retained monitor history and counters, not saved reports. Attempt recovery requires confirmation and invokes the same guarded Magisk Action (no repair if the known fault is absent). Root is requested through Magisk; if denied, grant the app permission in Magisk > Superuser. The status snapshot does not change HDR settings. Root grants themselves are powerful: install only a trusted build. Review reports before sharing.
 
 Optional root-owned /data/adb/onn_hdr10_autofix/config.conf: INTERVAL=2 (1–5 seconds), CONFIRM=2 (2–4 consecutive samples). Reboot to apply. Defaults are unchanged; shorter intervals are experimental.
 
@@ -58,6 +58,6 @@ Successful recovery reports HDR10-GAMMA_ST2084. The vendor setter returned false
 
 Polls every two seconds; requires two failed checks and confirms the fault again before recovery. Ten-second cooldown, maximum three attempts until roughly 30 seconds of non-fault state. Skips standby and non-passthrough policy. Uses a process lock and rotates logs. No added kernel module, SELinux rules or direct firmware partition writes. The vendor API may persist its existing priority. A brief display interruption is possible.
 
-Disable or remove in Magisk and reboot to stop the service. Logs can be removed manually after uninstall. This is an unofficial beta; back up your device before installing.
+Disable or remove in Magisk and reboot to stop the service. Logs can be removed manually after uninstall. This is an unofficial project; back up your device before installing. Stable release validation covers the reported HDR10 fault on the tested firmware only.
 
 No proprietary vendor framework is distributed: the utility uses the framework already installed on the device.

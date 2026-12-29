@@ -9,6 +9,13 @@ rm -rf out/classes out/dex out/module out/app-classes out/app-dex
 rm -f out/logs-unsigned.apk out/logs-aligned.apk out/resources.zip
 mkdir -p out/classes out/dex out/module out/app-classes out/app-dex
 for f in module/*.sh; do sh -n "$f"; done
+sh tests/recovery-test.sh
+sh tests/log-reset-test.sh
+sh tests/lock-fd-test.sh
+sh tests/report-export-test.sh
+mkdir -p out/test-classes
+javac --release 8 -d out/test-classes app/src/org/onn/hdr10autofix/Diagnostics.java tests/DiagnosticsTest.java
+java -cp out/test-classes org.onn.hdr10autofix.DiagnosticsTest
 javac --release 8 -d out/classes src/HdrControl.java
 "$BT/d8" --min-api 34 --output out/dex out/classes/HdrControl.class
 cp module/* out/module/
