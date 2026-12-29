@@ -8,7 +8,8 @@ try {
     Copy-Item "$PSScriptRoot\module\*" $stage -Recurse
     Copy-Item $Dex "$stage\hdrcontrol.dex"
     Copy-Item $Apk "$stage\companion.apk"
-    $zip = Join-Path $PSScriptRoot 'onn-hdr10-autofix-v1.0.0-beta.7.zip'
+    $version = (Get-Content "$PSScriptRoot\module\module.prop" | Where-Object { $_ -match '^version=' }) -replace '^version=', ''
+    $zip = Join-Path $PSScriptRoot "onn-hdr10-autofix-v$version.zip"
     Compress-Archive -Path "$stage\*" -DestinationPath $zip -Force
     Get-FileHash $zip -Algorithm SHA256
 } finally { Remove-Item $stage -Recurse -Force }

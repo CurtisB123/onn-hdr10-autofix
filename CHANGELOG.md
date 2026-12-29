@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.0.0-rc.1 (device validation pending)
+
+- Rebuilt companion around Overview and Recovery log pages with high-contrast D-pad focus and readable TV typography.
+- Show input source, actual HDMI output, monitor status, retained recovery totals and last success.
+- Preserve first-launch Magisk authorization, optional live refresh and user-initiated sharing.
+- Add confirmed manual recovery through the existing guarded Magisk action; no changes to automatic recovery logic.
+- Add read-only snapshot and parser tests. Same module ID, package ID and permanent signing key.
+- Test alongside current Dolby Vision FEL and Nuvio Arc add-on before promoting to stable.
+
 ## 1.0.0-beta.7
 
 - Rename module to onn 4K Pro v2 - HDR10 AutoFix without changing module ID.
