@@ -1,6 +1,18 @@
 # Changelog
 
-## 1.0.0-rc.5 (device validation pending)
+## 1.0.0 — 2026-12-29
+
+First stable release of onn 4K Pro v2 - HDR10 AutoFix (versionCode 10013).
+
+- Automatically detects the known HDR10-to-SDR transition failure and restores native HDR10 using the existing vendor priority. Requires Match Content Dynamic Range.
+- Confirms actual HDMI HDR10 output before recording a successful recovery; bounded retries and cooldown protect against repeated interruptions.
+- Bundled, signed Android TV companion automatically installs or updates after reboot, with remote-friendly navigation, Magisk root authorization, status, recovery counters, HDMI link details and last successful recovery.
+- Guarded manual recovery, resettable recovery history, unique UTC timestamped diagnostic exports and user-initiated sharing.
+- Fix Android shell log locking and add regression tests. RC5 device testing confirmed recovery in five seconds, log reset, readable logs and one success with zero failures.
+- Same module ID, companion package, signing key and Magisk update URL; upgrades from previous beta and RC builds.
+- Validated on jarvis2 US firmware 15640252 with Magisk 30.7. Other firmware and all third-party module combinations are not guaranteed.
+
+## 1.0.0-rc.5
 
 - Fix Android shell file descriptor inheritance for log snapshots, log writes, reset, manual recovery and monitor locking. Retain advisory locking by explicitly passing the open descriptor on standard input.
 - Add a regression test simulating an external command that closes higher file descriptors.
@@ -20,7 +32,7 @@
 - RC2 verified on jarvis2 firmware 15640252 with one automatic HDMI HDR10 recovery confirmed in four seconds and no new failures.
 - No changes to HDR detection, recovery command, verification window, signing or public update channel.
 
-## 1.0.0-rc.2 (device validation pending)
+## 1.0.0-rc.2
 
 - Verify HDMI HDR10 over a bounded 12-second window after recovery, requiring two consecutive HDR10 output samples with an HDR10 source.
 - Do not record playback ending or changing during verification as a failed recovery.
