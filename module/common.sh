@@ -21,9 +21,12 @@ needs_fix() {
     [ "$(settings get global hdr_conversion_mode)" = 1 ]
 }
 # Serialize log rotation, writes, snapshots and explicit history resets.
+# Android mksh can close high descriptors when exec launches an external command.
+# Duplicate the already-open lock descriptor onto stdin for flock; the parent
+# retains the same open file description and holds the lock until it exits.
 log() (
-    exec 7>"$DATA/log.lock" || exit 1
-    flock 7 || exit 1
+    exec 7<>"$DATA/log.lock" || exit 1
+    flock 0 <&7 || exit 1
     LOG=$DATA/monitor.log
     if [ -f "$LOG" ] && [ "$(wc -c < "$LOG")" -gt 131072 ]; then mv -f "$LOG" "$LOG.old" || exit 1; fi
     printf '%s [%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" "$1" "$2" >> "$LOG"
@@ -32,10 +35,10 @@ reset_history() (
     umask 077
     [ -d "$DATA" ] || { echo "No log directory to reset"; exit 1; }
     # Match the recovery -> log lock order; never interrupt a recovery.
-    exec 8>"$DATA/recovery.lock" || { echo "Cannot open recovery lock"; exit 1; }
-    flock -n 8 || { echo "Recovery in progress. Try again shortly."; exit 2; }
-    exec 7>"$DATA/log.lock" || { echo "Cannot open log lock"; exit 1; }
-    flock 7 || { echo "Cannot lock logs"; exit 1; }
+    exec 8<>"$DATA/recovery.lock" || { echo "Cannot open recovery lock"; exit 1; }
+    flock -n 0 <&8 || { echo "Recovery in progress. Try again shortly."; exit 2; }
+    exec 7<>"$DATA/log.lock" || { echo "Cannot open log lock"; exit 1; }
+    flock 0 <&7 || { echo "Cannot lock logs"; exit 1; }
     rm -f "$DATA/monitor.log.old" &&
         printf '%s [INFO] Recovery history reset by user\n' "$(date '+%Y-%m-%d %H:%M:%S %z')" > "$DATA/monitor.log" ||
         { echo "Unable to reset log history"; exit 1; }
@@ -43,8 +46,8 @@ reset_history() (
 )
 retained_log_snapshot() (
     if [ -d "$DATA" ]; then
-        exec 7>"$DATA/log.lock" || exit 1
-        flock 7 || exit 1
+        exec 7<>"$DATA/log.lock" || exit 1
+        flock 0 <&7 || exit 1
     fi
     if [ -r "$DATA/monitor.log" ] || [ -r "$DATA/monitor.log.old" ]; then
         cat "$DATA/monitor.log.old" "$DATA/monitor.log" 2>/dev/null | awk '
@@ -96,8 +99,8 @@ verify_recovery() {
     echo "HDR10 not confirmed: ${OUTPUT:-unavailable}"; return 1
 }
 recover() (
-    exec 8>"$DATA/recovery.lock"
-    flock -n 8 || { echo "Recovery already running"; exit 2; }
+    exec 8<>"$DATA/recovery.lock"
+    flock -n 0 <&8 || { echo "Recovery already running"; exit 2; }
     [ ! -f "$MODDIR/disable" ] && [ ! -f "$MODDIR/remove" ] && supported && needs_fix || { echo "No eligible HDR10 fault"; exit 2; }
     START=$(date +%s)
     log WARN "HDR10 source / SDR output / HDR support 0; recovery ${1:-manual}"

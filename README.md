@@ -4,7 +4,7 @@ Automatic HDR10 recovery for the rooted Onn 4K Pro 2026 (Jarvis2), US firmware *
 
 On the tested device, Dolby Vision playback can leave the active HDR capability state at zero. Subsequent HDR10 video is output as SDR even though the TV advertises HDR10 support. Reapplying the existing vendor HDR priority (268435456) through SystemControlManager restores native HDR10. This is a workaround, not a firmware fix.
 
-## Status: v1.0.0-rc.4 (release candidate; export validation pending)
+## Status: v1.0.0-rc.5 (release candidate; log locking validation pending)
 
 Automatic recovery after reboot has been observed on one device, including RC2 recovery in four seconds. SDR and Dolby Vision transitions passed foreground testing. Beta.2 recovery has been observed with Magisk 30.7 and 31.1, including with the Dolby Vision FEL and lossless passthrough modules installed. Actual FEL composition, standby/wake, long-term reliability and other firmware remain unverified.
 

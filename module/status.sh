@@ -25,5 +25,5 @@ field policy "$(safe_read "$P/hdr_policy")"
 field priority "$(safe_read "$H/hdr_priority_mode")"
 field conversion "$(settings get global hdr_conversion_mode 2>/dev/null)"
 field support "$(awk '/^[[:space:]]*hdr_support[[:space:]]/ {print $2; exit}' /sys/class/display/vinfo 2>/dev/null)"
-retained_log_snapshot || printf 'success=\nfailure=\nlast=\n---LOG---\nLog snapshot unavailable\n'
+retained_log_snapshot || printf 'logStatus=Unavailable\nsuccess=\nfailure=\nlast=\n---LOG---\nLog snapshot unavailable (log lock or read error)\n'
 exit 0

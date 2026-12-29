@@ -259,8 +259,8 @@ public class MainActivity extends Activity {
                 refresh.setText(rootGranted?"Refresh status":"Grant root access");logRefresh.setText(rootGranted?"Refresh logs":"Grant root access");
                 if(rootGranted&&data.contains("\n---LOG---\n")){
                     report=data.substring("ROOT_GRANTED\n".length());snapshot=new Diagnostics(report);render(snapshot);
-                    notice.setText(repair?firstLine(result):"Status refreshed");
-                    if(showingLogs||reset||save)logNotice.setText(save?(result.startsWith("Saved to ")? "Saved to Downloads/HDR10 AutoFix":result.trim().isEmpty()?"Save result unavailable.":result):reset?(result.trim().isEmpty()?"Reset result unavailable; check logs.":firstLine(result)):"Logs refreshed");
+                    notice.setText(repair?firstLine(result):"Unavailable".equals(snapshot.get("logStatus"))&&snapshot.logs.startsWith("Log snapshot unavailable")?"Display refreshed; log unavailable.":"Status refreshed");
+                    if(showingLogs||reset||save)logNotice.setText(save?(result.startsWith("Saved to ")? "Saved to Downloads/HDR10 AutoFix":result.trim().isEmpty()?"Save result unavailable.":result):reset?(result.trim().isEmpty()?"Reset result unavailable; check logs.":firstLine(result)):snapshot.logs.startsWith("Log snapshot unavailable")?"Log unavailable.":"Logs refreshed");
                     if(save)Toast.makeText(this,result.isEmpty()?"Save result unavailable.":result,Toast.LENGTH_LONG).show();
                 }else{
                     snapshot=null;report="";render(new Diagnostics(""));

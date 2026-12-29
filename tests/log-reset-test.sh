@@ -11,8 +11,8 @@ before=$(retained_log_snapshot)
 printf '%s\n' "$before" | grep -qx 'success=1'
 printf '%s\n' "$before" | grep -qx 'failure=1'
 (
-    exec 8>"$DATA/recovery.lock"
-    flock 8
+    exec 8<>"$DATA/recovery.lock"
+    flock 0 <&8
     rc=0
     reset_history >/dev/null || rc=$?
     [ "$rc" = 2 ]

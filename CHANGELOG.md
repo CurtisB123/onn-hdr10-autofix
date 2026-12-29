@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.0-rc.5 (device validation pending)
+
+- Fix Android shell file descriptor inheritance for log snapshots, log writes, reset, manual recovery and monitor locking. Retain advisory locking by explicitly passing the open descriptor on standard input.
+- Add a regression test simulating an external command that closes higher file descriptors.
+- Preserve existing logs, saved reports, timestamped exports, and HDR recovery detection and verification.
+
 ## 1.0.0-rc.4 (device export validation pending)
 
 - Save separate UTC-timestamped Magisk diagnostic reports rather than overwriting report.txt; handle same-second collisions.
